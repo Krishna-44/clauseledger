@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "clauseledger",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": ["-m", "clauseledger.cli", "serve", "--port", "8077"],
+      "port": 8077
+    }
+  ]
+}

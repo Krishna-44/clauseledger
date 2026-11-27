@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClauseLedger</title>
+<style>
+:root{
+  --bg:#fbfbfa; --panel:#fff; --fg:#1b1b19; --muted:#6b6b66; --line:#e3e2dd;
+  --high:#b3261e; --med:#9a6700; --low:#55606e; --info:#8b8b85;
+  --accent:#1b4965; --accent-fg:#fff; --ok:#1f6f43; --code:#f4f4f1;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1a1a18; --panel:#222220; --fg:#eceae4; --muted:#9a978f; --line:#33322e;
+  --high:#f2998f; --med:#e3b341; --low:#9aa7b4; --info:#6f6e68;
+  --accent:#7fb3d3; --accent-fg:#10232e; --ok:#5ec98a; --code:#1f1f1d;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--fg);
+  font:14.5px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{border-bottom:1px solid var(--line);padding:14px 22px;display:flex;
+  align-items:baseline;gap:14px;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:-.01em}
+header .tag{font-size:12.5px;color:var(--muted)}
+header .spacer{flex:1}
+main{display:grid;grid-template-columns:minmax(340px,420px) 1fr;
+  gap:0;height:calc(100% - 53px)}
+.pane{overflow-y:auto;padding:20px 22px 60px}
+.pane.left{border-right:1px solid var(--line)}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);
+  margin:22px 0 8px;font-weight:600}
+h2:first-child{margin-top:0}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+input[type=text],input[type=date],textarea,select{width:100%;background:var(--panel);
+  color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:8px 10px;
+  font:inherit}
+textarea{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+#contract{height:220px}#invoices{height:200px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+button{background:var(--accent);color:var(--accent-fg);border:0;border-radius:7px;
+  padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.55;cursor:default}
+button.ghost{background:transparent;color:var(--fg);border:1px solid var(--line);
+  font-weight:500}
+.actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:12px;margin-bottom:18px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:12px 14px}
+.tile .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.tile .v{font-size:21px;font-weight:650;margin-top:3px;font-variant-numeric:tabular-nums}
+.tile .u{font-size:11px;color:var(--muted)}
+.f{background:var(--panel);border:1px solid var(--line);border-left-width:3px;
+  border-radius:8px;padding:13px 15px;margin-bottom:10px}
+.f.high{border-left-color:var(--high)}.f.medium{border-left-color:var(--med)}
+.f.low{border-left-color:var(--low)}.f.info{border-left-color:var(--info);opacity:.82}
+.f .top{display:flex;gap:12px;align-items:baseline}
+.f .ttl{font-weight:600;flex:1}
+.f .amt{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.meta{font-size:11.5px;color:var(--muted);margin-top:5px}
+.meta span+span:before{content:"·";margin:0 6px}
+blockquote{margin:9px 0 0;padding:7px 12px;border-left:2px solid var(--accent);
+  background:var(--code);font-size:12.5px;border-radius:0 6px 6px 0}
+.f p{margin:8px 0 0;font-size:13.5px}
+.f .act{font-size:13px;margin-top:7px}
+details{margin-top:8px;font-size:12px}
+summary{cursor:pointer;color:var(--muted)}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;
+  padding:9px 11px;overflow:auto;font-size:11.5px;margin:6px 0 0}
+.empty{color:var(--muted);padding:40px 0;text-align:center}
+.err{background:#fdecea;border:1px solid #f5c6c2;color:#7f1d17;padding:11px 13px;
+  border-radius:8px;font-size:13px;white-space:pre-wrap}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .err{
+  background:#3a1b18;border-color:#5e2b25;color:#f6c6c0}}
+.note{font-size:12.5px;color:var(--muted);margin:4px 0 14px}
+.oblist{font-size:12px;color:var(--muted)}
+.oblist code{background:var(--code);padding:1px 5px;border-radius:4px;
+  font-size:11.5px}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--muted);
+  border-top-color:transparent;border-radius:50%;animation:s .7s linear infinite;
+  vertical-align:-2px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (max-width:820px){main{grid-template-columns:1fr;height:auto}
+  .pane.left{border-right:0;border-bottom:1px solid var(--line)}
+  #contract,#invoices{height:150px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ClauseLedger</h1>
+  <span class="tag">invoices audited against the contract that governs them</span>
+  <span class="spacer"></span>
+  <span class="tag">nothing is stored · <a href="/docs">API</a></span>
+</header>
+
+<main>
+  <section class="pane left">
+    <h2>Contract</h2>
+    <div class="note">Plain text or Markdown with numbered clauses (<code>4.2</code>,
+      <code>## 7.1</code>). Obligations are read by pattern — no model, no network.</div>
+    <textarea id="contract" spellcheck="false"
+      placeholder="Paste the contract text…"></textarea>
+    <div class="row">
+      <div><label for="counterparty">Counterparty</label>
+        <input type="text" id="counterparty" value="Counterparty"></div>
+      <div><label for="currency">Currency</label>
+        <input type="text" id="currency" value="USD"></div>
+    </div>
+    <div class="row">
+      <div><label for="from">Term from</label><input type="date" id="from"></div>
+      <div><label for="to">Term to</label><input type="date" id="to"></div>
+    </div>
+    <label for="today">Evaluate as at</label>
+    <input type="date" id="today">
+
+    <h2>Invoices</h2>
+    <div class="note">A JSON array of invoices, or one object.</div>
+    <textarea id="invoices" spellcheck="false" placeholder="[ { … } ]"></textarea>
+
+    <div class="actions">
+      <button id="run">Run audit</button>
+      <button id="terms" class="ghost">Show terms</button>
+      <button id="sample" class="ghost">Load sample</button>
+      <button id="pack" class="ghost">Dispute pack</button>
+    </div>
+    <div id="obligations" class="oblist" style="margin-top:14px"></div>
+  </section>
+
+  <section class="pane right">
+    <div id="out"><div class="empty">Load the sample, or paste a contract and its
+      invoices, then run the audit.</div></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n).toLocaleString(undefined,{minimumFractionDigits:2,
+  maximumFractionDigits:2});
+const esc = s => String(s??"").replace(/[&<>"]/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function payload(){
+  let invoices = [];
+  const raw = $("invoices").value.trim();
+  if (raw) {
+    let parsed;
+    try { parsed = JSON.parse(raw); }
+    catch (e) { throw new Error("Invoices are not valid JSON:\n" + e.message); }
+    invoices = Array.isArray(parsed) ? parsed : [parsed];
+  }
+  const c = {
+    text: $("contract").value,
+    contract_id: "web-1",
+    counterparty: $("counterparty").value || "Counterparty",
+    currency: ($("currency").value || "USD").toUpperCase(),
+  };
+  if ($("from").value) c.effective_from = $("from").value;
+  if ($("to").value)   c.effective_to   = $("to").value;
+  const body = { contract: c, invoices };
+  if ($("today").value) body.today = $("today").value;
+  return body;
+}
+
+function busy(on, label){
+  for (const id of ["run","terms","sample","pack"]) $(id).disabled = on;
+  if (on) $("out").innerHTML =
+    `<div class="empty"><span class="spin"></span>${esc(label)}</div>`;
+}
+
+function error(msg){
+  $("out").innerHTML = `<div class="err">${esc(msg)}</div>`;
+}
+
+async function post(path, body){
+  const r = await fetch(path, {method:"POST",
+    headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  if (!r.ok) {
+    let detail;
+    try { detail = (await r.json()).detail; } catch { detail = await r.text(); }
+    throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail, null, 2));
+  }
+  return r;
+}
+
+function findingCard(f){
+  const amt = Number(f.amount_at_risk);
+  const meta = [];
+  if (f.clause_citation) meta.push(esc(f.clause_citation));
+  if (f.invoice_number)  meta.push("invoice " + esc(f.invoice_number));
+  if (f.line_ids?.length) meta.push("line" + (f.line_ids.length>1?"s":"") + " " +
+    esc(f.line_ids.join(", ")));
+  if (Number(f.confidence) < 1) meta.push("confidence " + esc(f.confidence));
+  meta.push("<code>" + esc(f.rule_id) + "</code>");
+
+  return `<div class="f ${esc(f.severity)}">
+    <div class="top">
+      <div class="ttl">${esc(f.title)}</div>
+      ${amt ? `<div class="amt">${fmt(amt)}</div>` : ``}
+    </div>
+    <div class="meta">${meta.map(m=>`<span>${m}</span>`).join("")}</div>
+    ${f.source_quote ? `<blockquote>${esc(f.source_quote)}</blockquote>` : ``}
+    <p>${esc(f.explanation)}</p>
+    ${f.recommended_action ? `<p class="act"><strong>Action:</strong>
+      ${esc(f.recommended_action)}</p>` : ``}
+    ${f.evidence && Object.keys(f.evidence).length ?
+      `<details><summary>Working</summary><pre>${
+        esc(JSON.stringify(f.evidence,null,2))}</pre></details>` : ``}
+  </div>`;
+}
+
+function renderReport(d){
+  const cur = esc(d.currency);
+  const claims = d.findings.filter(f=>f.direction==="recoverable");
+  const exposure = d.findings.filter(f=>f.direction==="exposure");
+  const notes = d.findings.filter(f=>f.direction==="informational");
+
+  let h = `<div class="totals">
+    <div class="tile"><div class="k">Recoverable</div>
+      <div class="v">${fmt(d.totals.recoverable)}</div><div class="u">${cur}</div></div>
+    <div class="tile"><div class="k">Confidence-weighted</div>
+      <div class="v">${fmt(d.totals.weighted_recoverable)}</div>
+      <div class="u">${cur}</div></div>
+    <div class="tile"><div class="k">Our exposure</div>
+      <div class="v">${fmt(d.totals.exposure)}</div><div class="u">${cur}</div></div>
+    <div class="tile"><div class="k">Scope</div>
+      <div class="v">${d.invoices_examined}</div>
+      <div class="u">invoices · ${d.obligations_checked} obligations</div></div>
+  </div>`;
+
+  h += `<h2>Claims against the vendor (${claims.length})</h2>`;
+  h += claims.length ? claims.map(findingCard).join("")
+    : `<div class="note">No recoverable discrepancies in the documents supplied.</div>`;
+
+  if (exposure.length){
+    h += `<h2>Our own exposure (${exposure.length})</h2>
+      <div class="note">Not claims — commitments and deadlines on our side.</div>`;
+    h += exposure.map(findingCard).join("");
+  }
+  if (notes.length){
+    h += `<h2>Not counted (${notes.length})</h2>
+      <div class="note">Already covered by a stronger claim, or in the vendor's
+      favour. Shown so the review is complete rather than flattering.</div>`;
+    h += notes.map(findingCard).join("");
+  }
+  if (d.skipped?.length){
+    h += `<h2>Not checked (${d.skipped.length})</h2>
+      <div class="note">No clause was found for these, so nothing was verified.
+      A missing clause is not a clean result.</div><pre>${
+        esc(d.skipped.join("\n"))}</pre>`;
+  }
+  $("out").innerHTML = h;
+}
+
+$("run").onclick = async () => {
+  let body; try { body = payload(); } catch(e){ return error(e.message); }
+  busy(true, "auditing…");
+  try { renderReport(await (await post("/api/audit", body)).json()); }
+  catch(e){ error(e.message); }
+  finally { busy(false); }
+};
+
+$("terms").onclick = async () => {
+  let body; try { body = payload(); } catch(e){ return error(e.message); }
+  busy(true, "reading the contract…");
+  try {
+    const d = await (await post("/api/terms", {contract: body.contract})).json();
+    let h = `<h2>Obligations extracted (${d.obligations.length})</h2>
+      <div class="note">This is exactly what the audit will check. Anything the
+      patterns missed can be supplied as a term sheet instead.</div>`;
+    h += d.obligations.length ? d.obligations.map(o=>`<div class="f low">
+      <div class="top"><div class="ttl">${esc(o.kind)}</div>
+        <div class="amt" style="font-size:12px;font-weight:500">§${esc(o.clause_section)}</div></div>
+      <div class="meta"><span>confidence ${esc(o.confidence)}</span>${
+        (o.valid_from||o.valid_to) ? `<span>valid ${esc(o.valid_from||"—")} → ${
+          esc(o.valid_to||"—")}</span>`:``}</div>
+      ${o.source_quote?`<blockquote>${esc(o.source_quote)}</blockquote>`:``}
+      <pre>${esc(JSON.stringify(o.params,null,2))}</pre></div>`).join("")
+      : `<div class="err">Nothing checkable was extracted. Check that the contract
+         uses numbered clauses — "Show terms" on the sample shows the shape expected.</div>`;
+    h += `<h2>Term</h2><pre>${esc(d.effective_from||"?")} → ${esc(d.effective_to||"?")}
+auto-renews: ${d.auto_renews ? "yes" : "no"}
+clauses parsed: ${d.clauses.length}</pre>`;
+    $("out").innerHTML = h;
+  } catch(e){ error(e.message); }
+  finally { busy(false); }
+};
+
+$("pack").onclick = async () => {
+  let body; try { body = payload(); } catch(e){ return error(e.message); }
+  busy(true, "building the dispute pack…");
+  try {
+    const html = await (await post("/api/audit/html", body)).text();
+    const w = window.open("", "_blank");
+    if (w) { w.document.write(html); w.document.close(); }
+    else error("Pop-up blocked. Allow pop-ups to open the dispute pack.");
+    $("out").innerHTML = `<div class="note">Dispute pack opened in a new tab.
+      Print it to PDF from there.</div>`;
+  } catch(e){ error(e.message); }
+  finally { busy(false); }
+};
+
+$("sample").onclick = async () => {
+  busy(true, "loading sample…");
+  try {
+    const r = await fetch("/api/demo/inputs");
+    if (!r.ok) throw new Error("Sample data is not bundled in this install.");
+    const d = await r.json();
+    $("contract").value = d.contract.text;
+    $("counterparty").value = d.contract.counterparty;
+    $("currency").value = d.contract.currency;
+    $("invoices").value = JSON.stringify(d.invoices, null, 2);
+    $("today").value = d.today;
+    $("from").value = ""; $("to").value = "";
+    $("out").innerHTML = `<div class="note">Sample loaded: a road-freight master
+      agreement and six invoices, all synthetic. Run the audit, or use
+      <strong>Show terms</strong> to see what was read out of the contract first.</div>`;
+  } catch(e){ error(e.message); }
+  finally { busy(false); }
+};
+</script>
+</body>
+</html>

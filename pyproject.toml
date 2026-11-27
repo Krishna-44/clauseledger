@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "clauseledger"
+version = "0.1.0"
+description = "Audit invoices against the contract that governs them — rate drift, dead surcharges, uninvoked rebates and missed credits, each cited to its clause."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Krishna Goyal" }]
+keywords = [
+  "contract", "invoice", "audit", "accounts-payable", "procurement",
+  "spend-analysis", "recovery-audit", "clm", "compliance", "finops",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Financial and Insurance Industry",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Office/Business :: Financial :: Accounting",
+  "Typing :: Typed",
+]
+dependencies = ["pydantic>=2.9"]
+
+[project.optional-dependencies]
+web = ["fastapi>=0.115", "uvicorn[standard]>=0.30"]
+dev = ["pytest>=8.0", "httpx>=0.27", "fastapi>=0.115", "uvicorn[standard]>=0.30"]
+
+[project.scripts]
+clauseledger = "clauseledger.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Krishna-44/clauseledger"
+Issues = "https://github.com/Krishna-44/clauseledger/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["clauseledger"]
+
+[tool.hatch.build.targets.sdist]
+include = ["clauseledger", "samples", "tests", "README.md", "LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q --strict-markers"
+filterwarnings = ["ignore::DeprecationWarning"]

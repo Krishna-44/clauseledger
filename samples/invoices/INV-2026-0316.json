@@ -1,0 +1,22 @@
+{
+  "id": "inv-003",
+  "vendor": "Northwind Logistics Inc.",
+  "number": "INV-2026-0316",
+  "issue_date": "2026-03-16",
+  "currency": "USD",
+  "period_start": "2026-03-01",
+  "period_end": "2026-03-31",
+  "metrics": { "on_time_pct": "98.5" },
+  "stated_total": "106007.00",
+  "lines": [
+    { "id": "L1", "description": "Reefer linehaul", "sku": "RFL-02", "kind": "service",
+      "qty": "60", "uom": "tonne", "unit_price": "1560", "amount": "93600.00" },
+    { "id": "L2", "description": "Security surcharge", "kind": "surcharge",
+      "qty": "1", "unit_price": "0", "amount": "1850.00",
+      "meta": { "surcharge_code": "SECURITY" } },
+    { "id": "L3", "description": "Expedited handling", "kind": "service",
+      "qty": "3", "uom": "shipment", "unit_price": "240", "amount": "920.00" },
+    { "id": "L4", "description": "Sales tax", "kind": "tax",
+      "qty": "1", "unit_price": "0", "amount": "9637.00" }
+  ]
+}

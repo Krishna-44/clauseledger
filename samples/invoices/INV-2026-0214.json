@@ -1,0 +1,24 @@
+{
+  "id": "inv-002",
+  "vendor": "Northwind Logistics Inc.",
+  "number": "INV-2026-0214",
+  "issue_date": "2026-02-14",
+  "currency": "USD",
+  "period_start": "2026-02-01",
+  "period_end": "2026-02-28",
+  "metrics": { "on_time_pct": "97.4" },
+  "stated_total": "182462.28",
+  "lines": [
+    { "id": "L1", "description": "Dry van linehaul", "sku": "DVL-01", "kind": "service",
+      "qty": "100", "uom": "tonne", "unit_price": "1250", "amount": "125000.00" },
+    { "id": "L2", "description": "Reefer linehaul", "sku": "RFL-02", "kind": "service",
+      "qty": "25", "uom": "tonne", "unit_price": "1420", "amount": "35500.00" },
+    { "id": "L3", "description": "Residential delivery", "sku": "RESI", "kind": "service",
+      "qty": "20", "uom": "stop", "unit_price": "60", "amount": "1200.00" },
+    { "id": "L4", "description": "Fuel surcharge", "kind": "surcharge",
+      "qty": "1", "unit_price": "0", "amount": "6468.00",
+      "meta": { "surcharge_code": "FUEL" } },
+    { "id": "L5", "description": "Sales tax", "kind": "tax",
+      "qty": "1", "unit_price": "0", "amount": "14294.28" }
+  ]
+}

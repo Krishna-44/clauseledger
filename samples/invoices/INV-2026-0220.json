@@ -1,0 +1,14 @@
+{
+  "id": "inv-005",
+  "vendor": "Northwind Logistics Inc.",
+  "number": "INV-2026-0220",
+  "issue_date": "2026-02-20",
+  "currency": "USD",
+  "stated_total": "2712.50",
+  "lines": [
+    { "id": "L1", "description": "Monthly technology fee", "kind": "service",
+      "qty": "1", "uom": "month", "unit_price": "2500", "amount": "2500.00" },
+    { "id": "L2", "description": "Sales tax", "kind": "tax",
+      "qty": "1", "unit_price": "0", "amount": "212.50" }
+  ]
+}
