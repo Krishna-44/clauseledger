@@ -52,32 +52,59 @@ _MONTHS = {
 _MONTHS.update({m[:3]: i for m, i in list(_MONTHS.items())})
 
 
+#: Month names, so a wrapped date is never mistaken for a section heading.
+_MONTH_WORDS = re.compile(
+    r"^(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)", re.I
+)
+
+
 def parse_clauses(text: str) -> list[Clause]:
     """Split a contract into numbered clauses.
+
+    A numbered line is only a heading if it could not be a continuation of the
+    sentence above it. Contract text wraps, and "...and ending on\n20 December
+    2026." looks exactly like a section 20 headed "December 2026" — which cuts
+    the sentence in half and takes the term's end date with it. A blank line
+    ends a paragraph, and an explicit markdown heading always counts.
 
     Anything before the first numbered section is returned as clause ``0``
     (the preamble), so no text is silently dropped.
     """
-    lines = text.splitlines()
     clauses: list[Clause] = []
     current: dict[str, Any] | None = None
     preamble: list[str] = []
+    closed = True
 
-    for raw in lines:
+    for raw in text.splitlines():
+        stripped = raw.strip()
+        if not stripped:
+            closed = True
+            (current["body"] if current else preamble).append(raw)
+            continue
+
         m = _SECTION_RE.match(raw)
-        heading_like = bool(m) and not raw.strip().startswith(("-", "*", "|"))
-        if heading_like:
+        if (
+            m
+            and (closed or stripped.startswith("#"))
+            and not stripped.startswith(("-", "*", "|"))
+        ):
             section, heading = m.group(1), m.group(2).strip()
-            # A line such as "4.2 1,100 per tonne" is data, not a heading.
-            if heading and not re.match(r"^[\d,.\s%]+$", heading):
+            # A line such as "4.2 1,100 per tonne" is data, not a heading, and a
+            # bare integer needs a title-cased heading to be believable.
+            if (
+                heading
+                and not re.match(r"^[\d,.\s%]+$", heading)
+                and not _MONTH_WORDS.match(heading)
+                and ("." in section or heading[:1].isupper())
+            ):
                 if current:
                     clauses.append(_finish(current))
                 current = {"section": section, "heading": heading, "body": []}
+                closed = heading.endswith((".", ":"))
                 continue
-        if current:
-            current["body"].append(raw)
-        else:
-            preamble.append(raw)
+
+        (current["body"] if current else preamble).append(raw)
+        closed = stripped.endswith((".", ":", ";"))
 
     if current:
         clauses.append(_finish(current))

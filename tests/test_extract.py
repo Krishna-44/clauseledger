@@ -381,3 +381,41 @@ class TestLLMExtractor:
         def boom(_p: str) -> str:
             raise RuntimeError("API down")
         assert LLMExtractor(boom).extract(parse_clauses(self.CLAUSE)) == []
+
+
+class TestSegmentationRobustness:
+    """Regression tests for lines that only look like headings."""
+
+    def test_a_wrapped_date_is_not_a_section_heading(self):
+        # "...ending on\n20 December 2026." reads as a section 20 titled
+        # "December 2026", which cuts the sentence in half and takes the term's
+        # end date with it.
+        text = ("## 1.1 Period\n"
+                "This engagement covers the period commencing on 1 January 2026 "
+                "and ending on\n20 December 2026.\n")
+        sections = [c.section for c in parse_clauses(text)]
+        assert sections == ["1.1"]
+        assert "20 December 2026" in parse_clauses(text)[0].text
+
+    def test_a_blank_line_lets_the_next_heading_through(self):
+        # The line before a heading often does not end in a full stop.
+        text = ("## 1.1 Order\n"
+                "Initial Term: 1 February 2026 to 31 January 2027\n\n"
+                "## 4.2 Rates\nWidget shall not exceed USD 10 per unit.\n")
+        assert [c.section for c in parse_clauses(text)] == ["1.1", "4.2"]
+
+    def test_a_markdown_heading_is_always_a_heading(self):
+        text = ("## 1.1 Order\n"
+                "Initial Term: 1 February 2026 to 31 January 2027\n"
+                "## 4.2 Rates\nWidget shall not exceed USD 10 per unit.\n")
+        assert [c.section for c in parse_clauses(text)] == ["1.1", "4.2"]
+
+    def test_a_lowercase_continuation_after_a_number_is_not_a_heading(self):
+        text = "## 3.1 Scope\nThe Carrier shall deliver\n20 pallets per week.\n"
+        assert [c.section for c in parse_clauses(text)] == ["3.1"]
+
+    def test_a_rate_still_parses_after_the_stricter_rules(self):
+        text = ("## 4.2 Rate Card\n\n"
+                "- Dry van linehaul (DVL-01): USD 1,100 per tonne\n")
+        o = one(text, ObligationKind.RATE_CAP)
+        assert o.params["max_unit_price"] == "1100"

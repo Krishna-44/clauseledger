@@ -357,7 +357,7 @@ Interactive docs at `/docs`.
 pytest
 ```
 
-259 tests. Every rule has two assertions: it finds the money when the invoice
+264 tests. Every rule has two assertions: it finds the money when the invoice
 breaches the term, **and it stays silent when the invoice complies** — the
 second matters more, because a checker that fires on clean invoices gets
 switched off within a week.
